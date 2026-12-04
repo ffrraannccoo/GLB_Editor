@@ -1,0 +1,35 @@
+{
+  "name": "RigCraft 3D — Editor de Esqueletos GLB",
+  "short_name": "RigCraft 3D",
+  "description": "Editor web PWA de archivos GLB para inspeccionar, modificar esqueletos, articulaciones, pivotes y poses 3D directamente desde tu PC.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0B0F17",
+  "theme_color": "#0B0F17",
+  "categories": ["graphics", "utilities", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "./index.html",
+      "accept": {
+        "model/gltf-binary": [".glb"],
+        "model/gltf+json": [".gltf"]
+      }
+    }
+  ]
+}

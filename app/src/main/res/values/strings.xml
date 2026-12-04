@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">RigCraft 3D</string>
+    <string name="open_glb">Abrir GLB</string>
+    <string name="export_glb">Exportar GLB</string>
+    <string name="share_glb">Compartir</string>
+    <string name="samples">Modelos</string>
+    <string name="undo">Deshacer</string>
+    <string name="redo">Rehacer</string>
+    <string name="tab_joint">Articulación</string>
+    <string name="tab_skeleton">Esqueleto</string>
+    <string name="tab_model">Modelo</string>
+    <string name="mode_rotate">Rotar</string>
+    <string name="mode_move_pose">Mover Pose</string>
+    <string name="mode_edit_pivot">Editar Pivote</string>
+    <string name="toggle_xray">Rayos X</string>
+    <string name="toggle_wireframe">Malla</string>
+    <string name="toggle_weights">Pesos</string>
+    <string name="toggle_grid">Rejilla</string>
+    <string name="reset_camera">Centrar cámara</string>
+    <string name="reset_pose">Restaurar pose</string>
+    <string name="add_child_joint">Añadir hueso hijo</string>
+    <string name="rename_joint">Renombrar</string>
+    <string name="delete_joint">Eliminar hueso</string>
+    <string name="auto_rig">Crear esqueleto base</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "RigCraft 3D",
+  "description": "Editor móvil de archivos GLB para abrir, inspeccionar y modificar el esqueleto, puntos de articulación, pivotes y poses de modelos 3D en el dispositivo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0B0F17" />
+  <meta name="description" content="RigCraft 3D: Editor web PWA de archivos GLB para modificar esqueletos, articulaciones y pivotes 3D en tu PC." />
+  <title>RigCraft 3D — Editor de Esqueletos GLB</title>
+
+  <link rel="icon" type="image/x-icon" href="./favicon.ico" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="studio-shell">
+    <!-- Top Studio Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="RigCraft 3D" class="brand-icon" />
+        <div class="brand-meta">
+          <div class="title-row">
+            <span id="fileNameLabel" class="file-name">humanoide_rig.glb</span>
+            <span id="unsavedDot" class="unsaved-dot hidden" title="Cambios sin guardar"></span>
+          </div>
+          <span class="subtitle">RigCraft 3D • Editor Web de Esqueletos GLB</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnUndo" class="icon-btn" title="Deshacer (Ctrl+Z)" disabled>
+          <span>↶</span><span class="btn-text">Deshacer</span>
+        </button>
+        <button id="btnRedo" class="icon-btn" title="Rehacer (Ctrl+Y)" disabled>
+          <span>↷</span><span class="btn-text">Rehacer</span>
+        </button>
+        <div class="divider-v"></div>
+        <button id="btnSamples" class="btn-secondary" title="Cargar modelos de ejemplo">
+          Modelos
+        </button>
+        <button id="btnOpenFile" class="btn-secondary" title="Abrir archivo .GLB desde tu PC">
+          Abrir .GLB
+        </button>
+        <button id="btnExportGlb" class="btn-primary" title="Descargar archivo .GLB modificado">
+          Exportar .GLB
+        </button>
+        <button id="btnInstallPwa" class="btn-install hidden" title="Instalar como aplicación en tu PC">
+          Instalar App
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 3-Pane Studio Workspace -->
+    <main class="workspace">
+      <!-- Left Pane: Skeleton Tree -->
+      <aside class="pane pane-left">
+        <div class="pane-header">
+          <span>Esqueleto</span>
+          <span id="jointCountBadge" class="badge">0 huesos</span>
+        </div>
+        <div class="pane-subaction">
+          <button id="btnSkeletonTemplateTree" class="btn-secondary full-w" title="Insertar o reemplazar esqueleto desde una plantilla">+ Insertar plantilla</button>
+          <div class="multi-select-row">
+            <button id="btnMultiSelect" class="chip-btn" title="Activar selección múltiple (o usa Ctrl/Shift+clic)">Multi</button>
+            <button id="btnSelectAllJoints" class="chip-btn" title="Seleccionar todo el esqueleto completo">Todo</button>
+            <button id="btnSelectBranch" class="chip-btn" title="Seleccionar hueso actual y todos sus hijos">Rama</button>
+          </div>
+        </div>
+        <div id="skeletonTree" class="tree-list"></div>
+      </aside>
+
+      <!-- Center: 3D WebGL Viewport -->
+      <section class="viewport-pane" id="dropZone">
+        <canvas id="glCanvas"></canvas>
+
+        <div class="hud-top-left">
+          <span class="hud-dot"></span>
+          <span id="hudSelectedLabel">Sin selección</span>
+        </div>
+
+        <div class="viewport-rail">
+          <button id="togSkeleton" class="rail-btn active" title="Mostrar/Ocultar Esqueleto">🦴</button>
+          <button id="togSpheresMenu" class="rail-btn" title="Tamaño y opacidad de esferas">⚪</button>
+          <button id="togXRay" class="rail-btn active" title="Rayos X de Esqueleto (X)">👁</button>
+          <button id="togWireframe" class="rail-btn" title="Modo Malla / Wireframe (W)">🕸</button>
+          <button id="togWeights" class="rail-btn" title="Mapa de Calor de Pesos (H)">🎨</button>
+          <button id="togGrid" class="rail-btn active" title="Rejilla de Suelo">⊞</button>
+          <button id="btnResetCam" class="rail-btn" title="Centrar Cámara (F)">⌖</button>
+        </div>
+
+        <div id="spheresPopover" class="spheres-popover hidden">
+          <div class="spheres-pop-head">
+            <span>Esferas de huesos</span>
+            <button id="btnCloseSpheres" class="spheres-pop-close" title="Cerrar">✕</button>
+          </div>
+          <div class="axis-card">
+            <div class="axis-top">
+              <span class="axis-left">Tamaño esferas</span>
+              <span id="sphereScaleVal" class="axis-val" style="color:var(--cyan)">58%</span>
+            </div>
+            <input id="sphereScaleSlider" type="range" class="axis-slider" min="0.25" max="1.60" step="0.02" value="0.58" style="width:100%" />
+          </div>
+          <div class="axis-card">
+            <div class="axis-top">
+              <span class="axis-left">Opacidad esferas</span>
+              <span id="sphereAlphaVal" class="axis-val" style="color:var(--amber)">58%</span>
+            </div>
+            <input id="sphereAlphaSlider" type="range" class="axis-slider" min="0.15" max="1.00" step="0.02" value="0.58" style="width:100%;accent-color:var(--amber)" />
+          </div>
+        </div>
+
+        <div id="hudBottomHint" class="hud-bottom-left">
+          Clic izq: orbitar • Clic der / Shift: mover • Rueda: zoom • Clic en esfera: seleccionar hueso • Arrastrar esfera: editar
+        </div>
+
+        <div id="dropOverlay" class="drop-overlay hidden">
+          <div class="drop-card">Suelta tu archivo <strong>.GLB</strong> aquí para abrirlo</div>
+        </div>
+      </section>
+
+      <!-- Right Pane: Inspector & Model Info -->
+      <aside class="pane pane-right">
+        <div class="pane-tabs">
+          <button id="tabBtnJoint" class="tab-btn active">Articulación</button>
+          <button id="tabBtnModel" class="tab-btn">Modelo</button>
+        </div>
+
+        <!-- Joint Inspector Tab -->
+        <div id="tabJoint" class="pane-body">
+          <div id="noSkinCard" class="callout callout-cyan hidden">
+            <h4>Modelo GLB sin esqueleto</h4>
+            <p>Este archivo no contiene articulaciones. Inserta una plantilla (Humanoide, Brazo u Oso de peluche) ajustada al tamaño del modelo.</p>
+            <button id="btnAutoRig" class="btn-primary full-w">Insertar esqueleto de plantilla</button>
+          </div>
+
+          <div id="jointHeaderCard" class="card">
+            <div class="joint-title-row">
+              <span class="joint-dot"></span>
+              <div class="joint-title-meta">
+                <div id="selJointName" class="joint-name">—</div>
+                <div id="selJointMeta" class="joint-sub">Selecciona un hueso</div>
+              </div>
+            </div>
+            <div class="joint-actions-row">
+              <button id="btnRenameJoint" class="mini-btn" title="Renombrar hueso">Renombrar</button>
+              <button id="btnAddChild" class="mini-btn accent" title="Añadir hueso hijo">+ Hijo</button>
+              <button id="btnResetJoint" class="mini-btn mint" title="Restaurar hueso">Reset</button>
+              <button id="btnDeleteJoint" class="mini-btn danger" title="Eliminar hueso">Eliminar</button>
+            </div>
+            <div class="multi-quick-row">
+              <button id="btnJointWholeSkel" class="mini-btn mint" title="Seleccionar todo el esqueleto para moverlo o rotarlo completo">Esqueleto completo</button>
+              <button id="btnJointBranch" class="mini-btn accent" title="Seleccionar hueso y sus hijos">Rama</button>
+              <button id="btnJointClearMulti" class="mini-btn hidden" title="Volver a un solo hueso">Solo 1</button>
+            </div>
+            <div id="weightClearQuickRow" class="weight-clear-row">
+              <button id="btnClearNodeWeightsQuick" class="mini-btn danger" title="Eliminar la influencia de este hueso sobre la malla">Blanquear peso</button>
+              <button id="btnClearAllWeightsQuick" class="mini-btn danger" title="Vaciar todos los pesos del esqueleto (0%) para pintar desde cero">Vaciar todo (0%)</button>
+            </div>
+          </div>
+
+          <div class="mode-group">
+            <button id="modeRotate" class="mode-btn active" data-mode="ROTATE_POSE">Rotar Pose</button>
+            <button id="modeMove" class="mode-btn" data-mode="MOVE_POSE">Mover Pose</button>
+            <button id="modePivot" class="mode-btn" data-mode="EDIT_PIVOT">Editar Pivote</button>
+            <button id="modePaint" class="mode-btn" data-mode="PAINT_WEIGHTS">Pintar Pesos</button>
+          </div>
+
+          <div id="pivotHint" class="callout callout-amber hidden">
+            <strong>Modo Pivote:</strong> mueve el punto exacto de articulación sin desplazar la malla y recalcula automáticamente las <code>inverseBindMatrices</code> del GLB.
+          </div>
+
+          <div id="slidersContainer" class="sliders-stack"></div>
+
+          <div id="worldReadout" class="mono-footer">Mundo XYZ: (0.000, 0.000, 0.000)</div>
+        </div>
+
+        <!-- Model Info Tab -->
+        <div id="tabModel" class="pane-body hidden">
+          <div class="stats-grid">
+            <div class="stat-box"><span id="statVerts" class="stat-val">0</span><span class="stat-lbl">Vértices</span></div>
+            <div class="stat-box"><span id="statTris" class="stat-val">0</span><span class="stat-lbl">Triángulos</span></div>
+            <div class="stat-box"><span id="statJoints" class="stat-val">0</span><span class="stat-lbl">Huesos</span></div>
+            <div class="stat-box"><span id="statMeshes" class="stat-val">0</span><span class="stat-lbl">Mallas</span></div>
+            <div class="stat-box"><span id="statTextures" class="stat-val">0</span><span class="stat-lbl">Texturas</span></div>
+            <div class="stat-box"><span id="statSize" class="stat-val">0 KB</span><span class="stat-lbl">Peso aprox.</span></div>
+          </div>
+          <div id="statDims" class="dims-bar">Dimensiones: 0.00 × 0.00 × 0.00 m (An × Al × Pr)</div>
+
+          <div class="card card-cyan">
+            <div class="joint-title-meta">
+              <div class="joint-name" style="color:var(--cyan)">Esqueleto de Plantilla</div>
+              <div class="joint-sub">Inserta un rig Humanoide, Brazo u Oso de peluche ajustado al tamaño actual del modelo.</div>
+            </div>
+            <button id="btnModelInsertTemplate" class="btn-primary full-w">Insertar Esqueleto de Plantilla</button>
+          </div>
+
+          <div id="animCard" class="card card-cyan hidden">
+            <div class="anim-card-head">
+              <div class="joint-name" style="color:var(--cyan)">Pruebas de Animación</div>
+              <span id="animCountBadge" class="badge">0 clips</span>
+            </div>
+            <div class="joint-sub">Prueba la alineación del esqueleto, pivotes y pesos pintados con acciones predefinidas.</div>
+            <div id="animClipsGrid" class="anim-clips-grid"></div>
+            <div class="anim-row">
+              <div>
+                <div id="animName" class="joint-name">Animación</div>
+                <div id="animDuration" class="joint-sub">Duración: 0.00 s</div>
+              </div>
+              <div class="anim-btn-group">
+                <button id="btnAnimResetPose" class="mini-btn" title="Restaurar pose neutral">↺ Pose</button>
+                <button id="btnToggleAnim" class="btn-primary">Reproducir</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-mint">
+            <div class="simplify-head">
+              <div class="joint-name" style="color:var(--mint)">Optimizar y Simplificar Malla</div>
+              <span id="simplifyPctLabel" class="badge" style="color:var(--mint)">50% detalle</span>
+            </div>
+            <div class="joint-sub">Reduce vértices, triángulos y tamaño del GLB conservando texturas y pesos.</div>
+            <input id="simplifySlider" type="range" class="axis-slider" min="0.10" max="1.00" step="0.01" value="0.50" style="accent-color:var(--mint);width:100%" />
+            <div id="simplifyEstimate" class="simplify-estimate">Meta estimada: ~0 triángulos • ~0 vértices</div>
+            <div class="chip-row-5">
+              <button class="chip-btn" data-simplify-ratio="1.00">100%</button>
+              <button class="chip-btn" data-simplify-ratio="0.75">75%</button>
+              <button class="chip-btn active" data-simplify-ratio="0.50">50%</button>
+              <button class="chip-btn" data-simplify-ratio="0.25">25%</button>
+              <button class="chip-btn" data-simplify-ratio="0.10">10%</button>
+            </div>
+            <div id="texResizeGroup" class="tex-resize-group hidden">
+              <div class="joint-sub">Resolución máxima de texturas:</div>
+              <div class="chip-row-4">
+                <button class="chip-btn tex-chip active" data-tex-size="0">Orig</button>
+                <button class="chip-btn tex-chip" data-tex-size="1024">1024</button>
+                <button class="chip-btn tex-chip" data-tex-size="512">512</button>
+                <button class="chip-btn tex-chip" data-tex-size="256">256</button>
+              </div>
+            </div>
+            <div class="compact-opts">
+              <div class="joint-sub">Compresión extra GLB (Three.js):</div>
+              <label class="chk-row"><input id="optDedup" type="checkbox" checked /><span>Soldar vértices duplicados (sin pérdida)</span></label>
+              <label class="chk-row"><input id="optQuantize" type="checkbox" checked /><span>Cuantizar pesos, UVs y huesos (8/16b)</span></label>
+              <label id="optJpegTexWrap" class="chk-row hidden"><input id="optJpegTex" type="checkbox" checked /><span>Convertir PNG opacos a JPEG (82%)</span></label>
+              <label id="optStripColorWrap" class="chk-row hidden"><input id="optStripColor" type="checkbox" /><span>Quitar COLOR_0 (si usa textura)</span></label>
+            </div>
+            <button id="btnSimplifyModel" class="btn-mint full-w">Simplificar Modelo</button>
+          </div>
+
+          <div class="card card-amber">
+            <div class="simplify-head">
+              <div class="joint-name" style="color:var(--amber)">Tamaño y Escala del Modelo</div>
+              <span id="scaleFactorLabel" class="badge" style="color:var(--amber)">×1.00</span>
+            </div>
+            <div id="scalePreview" class="simplify-estimate">Nuevo tamaño: 0.00 × 0.00 × 0.00 m</div>
+            <input id="scaleSlider" type="range" class="axis-slider" min="0.10" max="4.00" step="0.05" value="1.00" style="accent-color:var(--amber);width:100%" />
+            <div class="chip-row-5">
+              <button class="chip-btn scale-chip" data-scale-preset="0.25">×0.25</button>
+              <button class="chip-btn scale-chip" data-scale-preset="0.50">×0.5</button>
+              <button class="chip-btn scale-chip" data-scale-preset="0.75">×0.75</button>
+              <button class="chip-btn scale-chip" data-scale-preset="1.50">×1.5</button>
+              <button class="chip-btn scale-chip" data-scale-preset="2.00">×2</button>
+            </div>
+            <button id="btnApplyScale" class="btn-amber full-w" disabled>Aplicar Escala (×1.00)</button>
+            <div class="scale-height-row">
+              <input id="targetHeightInput" type="number" class="modal-input scale-height-input" min="0.05" max="500" step="0.05" placeholder="Alto objetivo (m)" />
+              <button id="btnApplyTargetHeight" class="btn-secondary">Ajustar altura</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="joint-title-meta">
+              <div class="joint-name">Orientación y Edición del Modelo</div>
+              <div class="joint-sub">Convención Three.js / glTF: la flecha azul (+Z) del suelo apunta al FRENTE y −Z al dorso.</div>
+            </div>
+            <button id="btnModelFlip180" class="btn-primary full-w">Invertir Frente ↔ Dorso (180° Y)</button>
+            <div class="edit-grid-2">
+              <button id="btnModelRotM90Y" class="btn-secondary">↺ −90° Y</button>
+              <button id="btnModelRotP90Y" class="btn-secondary">↻ +90° Y</button>
+              <button id="btnModelRotM90X" class="btn-secondary">⇅ −90° X</button>
+              <button id="btnModelRotP90X" class="btn-secondary">⇅ +90° X</button>
+              <button id="btnModelMirrorZ" class="btn-secondary">⇄ Espejo Z</button>
+              <button id="btnModelMirrorX" class="btn-secondary">⇆ Espejo X</button>
+              <button id="btnModelInvertFaces" class="btn-secondary">◐ Invertir Caras</button>
+              <button id="btnModelCenterFloor" class="btn-secondary">⊥ Centrar Suelo</button>
+            </div>
+          </div>
+
+
+
+          <div class="stack-actions">
+            <button id="btnResetAllPose" class="btn-secondary full-w">Restaurar pose completa</button>
+            <button id="btnPanelExport" class="btn-primary full-w">Descargar .GLB modificado</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Hidden file input -->
+  <input id="fileInput" type="file" accept=".glb,.gltf,model/gltf-binary" class="hidden" />
+
+  <!-- Modal Dialogs -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 id="modalTitle">Título</h3>
+      <div id="modalContent"></div>
+      <div id="modalActions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <div id="busyOverlay" class="busy-overlay hidden">
+    <div class="busy-card">
+      <div class="busy-spinner"></div>
+      <div id="busyTitle" class="busy-title">Optimizando modelo GLB...</div>
+      <div id="busyDetail" class="busy-detail">Preparando geometría...</div>
+      <div class="busy-bar-track">
+        <div id="busyBarFill" class="busy-bar-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
