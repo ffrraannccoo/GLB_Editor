@@ -13,13 +13,15 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '9.3.1'
+      - name: Preparar debug keystore
+        run: base64 -d debug.keystore.base64 > debug.keystore
       - name: Compilar APK
-        run: gradle :app:assembleRelease --no-daemon
+        run: gradle :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: StealingAll-TV-apk
-          path: app/build/outputs/apk/release/*.apk
+          name: RigCraft-3D-apk
+          path: app/build/outputs/apk/debug/*.apk
